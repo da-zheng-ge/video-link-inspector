@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频播放链接查看器
 // @namespace    https://gist.github.com/
-// @version      1.8.0
+// @version      1.8.1
 // @description  自动复制并可直接下载页面实际加载的 MP4 / M3U8 播放链接
 // @match        https://kissjav.li/*
 // @match        https://*.pornhub.com/*
@@ -150,8 +150,9 @@
       progress.value = 0;
       status.textContent = '正在开始下载…';
       const extension = (latestUrl.match(/\.(mp4|webm|m3u8|mpd)(?:[/?#]|$)/i) || [, 'mp4'])[1];
+      const downloadUrl = isMediaUrl(latestUrl) ? latestUrl : `${latestUrl}#video.${extension}`;
       GM_download({
-        url: latestUrl,
+        url: downloadUrl,
         name: `${fileBaseName()}.${extension}`,
         saveAs: false,
         headers: { Referer: location.href },
