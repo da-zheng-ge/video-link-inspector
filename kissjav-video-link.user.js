@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频播放链接查看器
-// @namespace    https://gist.github.com/
-// @version      1.8.1
+// @namespace    https://da-zheng-ge.github.io/video-link-inspector/
+// @version      1.8.2
 // @description  自动复制并可直接下载页面实际加载的 MP4 / M3U8 播放链接
 // @match        https://kissjav.li/*
 // @match        https://*.pornhub.com/*
@@ -15,8 +15,8 @@
 // @grant        GM_download
 // @connect      kissjav.li
 // @connect      www1.tubegifs.com
-// @updateURL    https://raw.githubusercontent.com/da-zheng-ge/video-link-inspector/main/kissjav-video-link.user.js
-// @downloadURL  https://raw.githubusercontent.com/da-zheng-ge/video-link-inspector/main/kissjav-video-link.user.js
+// @updateURL    https://da-zheng-ge.github.io/video-link-inspector/kissjav-video-link.user.js
+// @downloadURL  https://da-zheng-ge.github.io/video-link-inspector/kissjav-video-link.user.js
 // ==/UserScript==
 
 (() => {
