@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         视频播放链接查看器
 // @namespace    https://da-zheng-ge.github.io/video-link-inspector/
-// @version      1.8.2
+// @version      1.8.3
 // @description  自动复制并可直接下载页面实际加载的 MP4 / M3U8 播放链接
 // @match        https://kissjav.li/*
 // @match        https://*.pornhub.com/*
@@ -13,8 +13,10 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_download
+// @grant        GM_xmlhttpRequest
 // @connect      kissjav.li
 // @connect      www1.tubegifs.com
+// @connect      surrit.com
 // @updateURL    https://da-zheng-ge.github.io/video-link-inspector/kissjav-video-link.user.js
 // @downloadURL  https://da-zheng-ge.github.io/video-link-inspector/kissjav-video-link.user.js
 // ==/UserScript==
@@ -150,36 +152,62 @@
       progress.value = 0;
       status.textContent = '正在开始下载…';
       const extension = (latestUrl.match(/\.(mp4|webm|m3u8|mpd)(?:[/?#]|$)/i) || [, 'mp4'])[1];
-      const downloadUrl = isMediaUrl(latestUrl) ? latestUrl : `${latestUrl}#video.${extension}`;
-      GM_download({
-        url: downloadUrl,
-        name: `${fileBaseName()}.${extension}`,
+      const name = `${fileBaseName()}.${extension}`;
+      const updateProgress = (event) => {
+        if (event.lengthComputable) {
+          const percent = Math.round(event.loaded / event.total * 100);
+          progress.value = percent;
+          status.textContent = `下载中：${percent}%（${(event.loaded / 1048576).toFixed(1)} / ${(event.total / 1048576).toFixed(1)} MB）`;
+        } else {
+          status.textContent = `下载中：已下载 ${(event.loaded / 1048576).toFixed(1)} MB`;
+        }
+      };
+      const markComplete = () => {
+        isDownloading = false;
+        GM_setValue(downloadKey, true);
+        progress.value = 100;
+        status.textContent = '下载完成';
+        download.textContent = '已完成';
+      };
+      const markFailed = (reason) => {
+        isDownloading = false;
+        status.textContent = `下载失败：${reason || '未知错误'}`;
+        download.textContent = '失败';
+        download.disabled = false;
+      };
+      if (!isMediaUrl(latestUrl)) {
+        GM_xmlhttpRequest({
+          method: 'GET',
+          url: latestUrl,
+          responseType: 'blob',
+          headers: { Referer: location.href },
+          timeout: 120000,
+          onprogress: updateProgress,
+          onload: (response) => {
+            if (response.status < 200 || response.status >= 300) return markFailed(`HTTP ${response.status}`);
+            const blobUrl = URL.createObjectURL(response.response);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = name;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            markComplete();
+          },
+          ontimeout: () => markFailed('超时'),
+          onerror: (error) => markFailed(error?.error),
+        });
+      } else GM_download({
+        url: latestUrl,
+        name,
         saveAs: false,
         headers: { Referer: location.href },
         timeout: 120000,
-        onprogress: (event) => {
-          if (event.lengthComputable) {
-            const percent = Math.round(event.loaded / event.total * 100);
-            progress.value = percent;
-            status.textContent = `下载中：${percent}%（${(event.loaded / 1048576).toFixed(1)} / ${(event.total / 1048576).toFixed(1)} MB）`;
-          } else {
-            status.textContent = `下载中：已下载 ${(event.loaded / 1048576).toFixed(1)} MB`;
-          }
-        },
-        onload: () => {
-          isDownloading = false;
-          GM_setValue(downloadKey, true);
-          progress.value = 100;
-          status.textContent = '下载完成';
-          download.textContent = '已完成';
-        },
-        ontimeout: () => { isDownloading = false; status.textContent = '下载超时'; download.textContent = '超时'; download.disabled = false; },
-        onerror: (error) => {
-          isDownloading = false;
-          status.textContent = `下载失败：${error?.error || '未知错误'}`;
-          download.textContent = error?.error === 'not_enabled' ? '未授权' : '失败';
-          download.disabled = false;
-        },
+        onprogress: updateProgress,
+        onload: markComplete,
+        ontimeout: () => markFailed('超时'),
+        onerror: (error) => markFailed(error?.error),
       });
       download.textContent = '下载中';
     };
